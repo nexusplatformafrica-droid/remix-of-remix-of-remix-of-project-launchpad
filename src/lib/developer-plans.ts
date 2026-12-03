@@ -2,7 +2,7 @@
  * Developer API plans (browser + server safe).
  * Prices are in USD; yearly billing = 10 × monthly (two months free).
  */
-export type DevPlanId = "api_developer" | "api_pro" | "api_business" | "api_premium";
+export type DevPlanId = "api_trial" | "api_developer" | "api_pro" | "api_business" | "api_premium";
 export type Billing = "monthly" | "yearly";
 
 export type DevPlan = {
@@ -17,6 +17,16 @@ export type DevPlan = {
   keys: number | null;
   features: string[];
   popular?: boolean;
+};
+
+export const TRIAL_DEV_PLAN: DevPlan = {
+  id: "api_trial",
+  name: "7-day trial",
+  monthlyUsd: 0,
+  monthlyRequests: null,
+  perSecond: 50,
+  keys: 1,
+  features: ["Unlimited API requests for 7 days", "50 requests/second", "1 active API key", "All endpoints and protected media"],
 };
 
 export const DEV_PLANS: DevPlan[] = [
@@ -76,7 +86,7 @@ export const DEV_CONTACT = {
 };
 
 export function devPlan(id: string | null | undefined): DevPlan | null {
-  return DEV_PLANS.find((p) => p.id === id) ?? null;
+  return id === TRIAL_DEV_PLAN.id ? TRIAL_DEV_PLAN : DEV_PLANS.find((p) => p.id === id) ?? null;
 }
 
 export function planPriceUsd(plan: DevPlan, billing: Billing): number {
@@ -89,7 +99,7 @@ export const billingDays = (billing: Billing) => (billing === "yearly" ? 365 : 3
 /** Percent saved with yearly billing, e.g. 17. */
 export const yearlySavingPercent = () => Math.round((1 - YEARLY_MONTHS_CHARGED / 12) * 100);
 
-const RANK: Record<DevPlanId, number> = { api_developer: 1, api_pro: 2, api_business: 3, api_premium: 4 };
+const RANK: Record<DevPlanId, number> = { api_trial: 0, api_developer: 1, api_pro: 2, api_business: 3, api_premium: 4 };
 export const planRank = (id: string) => RANK[id as DevPlanId] ?? 0;
 
 export type DevSubscription = {

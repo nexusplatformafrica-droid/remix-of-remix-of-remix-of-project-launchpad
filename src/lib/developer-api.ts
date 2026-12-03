@@ -122,7 +122,7 @@ export function newDeveloperKey(): string {
 
 /* ---------------- cached lookups ---------------- */
 
-type KeyDoc = { user_id: string; revoked: boolean; name: string };
+type KeyDoc = { user_id: string; revoked: boolean; name: string; modern: boolean };
 const keyCache = new Map<string, { at: number; doc: KeyDoc | null }>();
 const subCache = new Map<string, { at: number; subs: DevSubscription[] }>();
 const KEY_TTL = 60_000;
@@ -132,12 +132,26 @@ async function lookupKey(hash: string): Promise<KeyDoc | null | undefined> {
   const hit = keyCache.get(hash);
   if (hit && Date.now() - hit.at < KEY_TTL) return hit.doc;
   try {
+    const { databaseClient, subscriptionsEnabled } = await import('./database.server');
+    if (subscriptionsEnabled()) {
+      const { developerRecordIds } = await import('./developer-company');
+      const { data, error } = await databaseClient(true).from('firebase_subscriptions').select('user_id,data').eq('id', developerRecordIds.key(hash)).maybeSingle();
+      if (!error && data) {
+        const doc = { user_id: data.user_id, revoked: data.data?.['revoked'] === true, name: String(data.data?.['name'] ?? ''), modern: true };
+        keyCache.set(hash, { at: Date.now(), doc });
+        return doc;
+      }
+    }
+  } catch {
+    // A legacy key may still be checked below.
+  }
+  try {
     const d = await fsGet(`api_keys/${hash}`);
-    const doc = d && d["user_id"] ? { user_id: String(d["user_id"]), revoked: d["revoked"] === true, name: String(d["name"] ?? "") } : null;
+    const doc = d && d["user_id"] ? { user_id: String(d["user_id"]), revoked: d["revoked"] === true, name: String(d["name"] ?? ""), modern: false } : null;
     keyCache.set(hash, { at: Date.now(), doc });
     return doc;
   } catch {
-    return hit ? hit.doc : undefined; // stale copy when Firestore is out of quota
+    return hit ? hit.doc : undefined;
   }
 }
 
@@ -148,10 +162,13 @@ export async function userSubscriptions(uid: string, fresh = false): Promise<Dev
     const { databaseClient, subscriptionsEnabled } = await import('./database.server');
     let saved: DevSubscription[] = [];
     if (subscriptionsEnabled()) {
-      const { membershipRecord } = await import('./card-subscription');
-      const { data, error } = await databaseClient(true).from('firebase_subscriptions').select('id,data').eq('user_id', uid);
-      if (error) throw new Error('Could not read developer access.');
-      saved = (data ?? []).filter(row => membershipRecord(row.id, row.data as Record<string, unknown>, true)).map(row => row.data as DevSubscription);
+      try {
+        const { membershipRecord } = await import('./card-subscription');
+        const { data, error } = await databaseClient(true).from('firebase_subscriptions').select('id,data').eq('user_id', uid);
+        if (!error) saved = (data ?? []).filter(row => membershipRecord(row.id, row.data as Record<string, unknown>, true)).map(row => row.data as DevSubscription);
+      } catch {
+        // Existing signed keys can use their embedded expiry below.
+      }
     }
     const legacy = await fsWhere('api_subscriptions', 'user_id', uid).catch(() => null);
     if (!legacy && !saved.length) return hit?.subs;
@@ -170,24 +187,32 @@ export function forgetDeveloperCaches(uid?: string, hash?: string) {
 
 /* ---------------- metering ---------------- */
 
-type Usage = { month: string; remote: number; remoteAt: number; pending: number; lastFlush: number; uid: string };
+type Usage = { month: string; remote: number; remoteAt: number; pending: number; lastFlush: number; uid: string; modern: boolean };
 const usage = new Map<string, Usage>();
 const hits = new Map<string, number[]>();
 const FLUSH_EVERY = 10;
 const FLUSH_MS = 5000;
 const REMOTE_TTL = 60_000;
 
-async function usageFor(hash: string, uid: string): Promise<Usage> {
+async function usageFor(hash: string, uid: string, modern: boolean): Promise<Usage> {
   const month = monthKey();
   let u = usage.get(hash);
-  if (!u || u.month !== month) {
-    u = { month, remote: 0, remoteAt: 0, pending: 0, lastFlush: Date.now(), uid };
+  if (!u || u.month !== month || u.modern !== modern) {
+    u = { month, remote: 0, remoteAt: 0, pending: 0, lastFlush: Date.now(), uid, modern };
     usage.set(hash, u);
   }
   if (Date.now() - u.remoteAt > REMOTE_TTL) {
     try {
-      const d = await fsGet(`api_usage/${hash}_${month}`);
-      u.remote = Number(d?.["count"] ?? 0) || 0;
+      if (modern) {
+        const { databaseClient } = await import('./database.server');
+        const { developerRecordIds } = await import('./developer-company');
+        const { data, error } = await databaseClient(true).from('firebase_subscriptions').select('data').eq('id', developerRecordIds.usage(hash, month)).maybeSingle();
+        if (error) throw error;
+        u.remote = Number(data?.data?.['count'] ?? 0) || 0;
+      } else {
+        const d = await fsGet(`api_usage/${hash}_${month}`);
+        u.remote = Number(d?.["count"] ?? 0) || 0;
+      }
       u.remoteAt = Date.now();
     } catch {
       /* keep last known count */
@@ -203,15 +228,28 @@ async function flush(hash: string, u: Usage, force = false) {
   u.pending = 0;
   u.lastFlush = Date.now();
   try {
-    await fsIncrement(`api_usage/${hash}_${u.month}`, n, {
-      key_hash: hash,
-      user_id: u.uid,
-      month: u.month,
-      updated_at: new Date().toISOString(),
-    });
-    u.remote += n;
+    if (u.modern) {
+      const { databaseClient } = await import('./database.server');
+      const { developerRecordIds } = await import('./developer-company');
+      const id = developerRecordIds.usage(hash, u.month);
+      const db = databaseClient(true);
+      const { data, error } = await db.from('firebase_subscriptions').select('data').eq('id', id).maybeSingle();
+      if (error) throw error;
+      const count = (Number(data?.data?.['count'] ?? 0) || 0) + n;
+      const { error: writeError } = await db.from('firebase_subscriptions').upsert({ id, user_id: u.uid, data: { key_hash: hash, user_id: u.uid, month: u.month, count, updated_at: new Date().toISOString() } });
+      if (writeError) throw writeError;
+      u.remote = count;
+    } else {
+      await fsIncrement(`api_usage/${hash}_${u.month}`, n, {
+        key_hash: hash,
+        user_id: u.uid,
+        month: u.month,
+        updated_at: new Date().toISOString(),
+      });
+      u.remote += n;
+    }
   } catch (e) {
-    u.pending += n; // retry on the next request
+    u.pending += n;
     console.error("api usage flush", e);
   }
 }
@@ -249,7 +287,9 @@ export async function checkDeveloperKey(token: string, origin: string): Promise<
     return { ok: false, status: 503, error: "Plan could not be checked — retry shortly", headers: { "retry-after": "60" } };
   }
   if (!plan) {
-    return { ok: false, status: 402, error: `No active developer plan — subscribe at ${origin}/developer`, headers: {} };
+    const { expiredDeveloperMessage } = await import('./developer-company');
+    const wasExpired = (payload?.e != null && payload.e <= Date.now()) || (subs ?? []).some((s) => !!s.expires_at && Date.parse(s.expires_at) <= Date.now());
+    return { ok: false, status: 402, error: wasExpired ? expiredDeveloperMessage(origin) : `No active developer plan — subscribe at ${origin}/developer`, headers: { 'x-developer-access': wasExpired ? 'expired' : 'inactive' } };
   }
 
   const rate = rateWindow(hits.get(hash) ?? [], Date.now(), plan.perSecond);
@@ -259,7 +299,7 @@ export async function checkDeveloperKey(token: string, origin: string): Promise<
     return { ok: false, status: 429, error: `Rate limit: ${plan.perSecond} requests per second on the ${plan.name} plan`, headers: { ...rateHeaders, "retry-after": "1" } };
   }
 
-  const u = await usageFor(hash, uid);
+  const u = await usageFor(hash, uid, key?.modern ?? false);
   const used = u.remote + u.pending;
   const quota = plan.monthlyRequests;
   const quotaHeaders: Record<string, string> = quota == null
@@ -279,10 +319,17 @@ export async function checkDeveloperKey(token: string, origin: string): Promise<
 }
 
 /** Usage numbers for the developer dashboard (includes not-yet-flushed calls in this isolate). */
-export async function usageCount(hash: string): Promise<number> {
+export async function usageCount(hash: string, modern = true): Promise<number> {
   const u = usage.get(hash);
   if (u && u.month === monthKey()) await flush(hash, u, true);
   try {
+    if (modern) {
+      const { databaseClient } = await import('./database.server');
+      const { developerRecordIds } = await import('./developer-company');
+      const { data, error } = await databaseClient(true).from('firebase_subscriptions').select('data').eq('id', developerRecordIds.usage(hash, monthKey())).maybeSingle();
+      if (error) throw error;
+      return (Number(data?.data?.['count'] ?? 0) || 0) + (u?.pending ?? 0);
+    }
     const d = await fsGet(`api_usage/${hash}_${monthKey()}`);
     return Number(d?.["count"] ?? 0) || 0;
   } catch {

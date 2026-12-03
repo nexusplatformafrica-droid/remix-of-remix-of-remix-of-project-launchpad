@@ -81,7 +81,7 @@ export const writeSubscriptionDatabase = createServerFn({ method: "POST" })
     const who = await subscriptionCaller(data.token);
     const rows = data.rows.map((row) => {
       const id = z.string().min(1).max(200).parse(row["id"]);
-      if (id.startsWith('card-order:') || id.startsWith('card-subscription:')) throw new Error('Card records can only be changed by payment confirmation.');
+      if (id.startsWith('card-order:') || id.startsWith('card-subscription:') || id.startsWith('developer-')) throw new Error('Payment and developer records can only be changed by their secure server flow.');
       const userId = z.string().min(1).max(200).parse(row["user_id"]);
       if (!who.admin && userId !== who.uid) throw new Error("You can only change your own subscription.");
       return { id, user_id: userId, data: row as Record<string, JsonValue> };

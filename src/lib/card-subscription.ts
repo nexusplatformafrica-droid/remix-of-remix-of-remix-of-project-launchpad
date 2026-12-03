@@ -1,8 +1,9 @@
 import { isCardOrderId } from './card-order-record';
+import { isDeveloperInternalRecord } from './developer-company';
 import type { CardOrder } from './card-orders.server';
 
 export function membershipRecord(id: string, data: Record<string, unknown>, developer = false) {
-  return !isCardOrderId(id) && String(data['tier'] ?? data['plan_id'] ?? '').startsWith('api_') === developer;
+  return !isCardOrderId(id) && !isDeveloperInternalRecord(id) && String(data['tier'] ?? data['plan_id'] ?? '').startsWith('api_') === developer;
 }
 
 export function confirmedCardSubscription(order: CardOrder, now: number) {

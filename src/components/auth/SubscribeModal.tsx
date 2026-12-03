@@ -411,7 +411,7 @@ export function SubscribeModal({
                   <span className="text-[13px] font-bold">{country.currency} </span>
                   {formatAmount(localPrice, "").trim()}
                 </p>
-                <p className="mt-0.5 text-[11px] opacity-70">US${customPlan.usd.toFixed(2)} · {customPlan.days >= 365 ? "12 months" : "30 days"}</p>
+                <p className="mt-0.5 text-[11px] opacity-70">US${customPlan.usd.toFixed(2)} · {customPlan.days >= 365 ? "12 months" : `${customPlan.days} days`}</p>
               </div>
             ) : (<>
             <div className="grid grid-cols-2 overflow-hidden rounded-2xl bg-white/60 p-1 shadow-sm">

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fdb } from "@/lib/fdb";
 import { TeamTab } from "@/components/admin/TeamTab";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { UserCog, LayoutDashboard, Users, Film, Wallet, Settings, ShieldCheck, MessageCircle, Sparkles, MonitorPlay, Music2, MicVocal, LineChart, Crown, FileSpreadsheet, HeartPulse, Search, RefreshCw, Wand2 } from "lucide-react";
+import { UserCog, LayoutDashboard, Users, Film, Wallet, Settings, ShieldCheck, MessageCircle, Sparkles, MonitorPlay, Music2, MicVocal, LineChart, Crown, FileSpreadsheet, HeartPulse, Search, RefreshCw, Wand2, Building2 } from "lucide-react";
 import { Sidebar } from "@/components/youku/Sidebar";
 import { TopBar } from "@/components/youku/TopBar";
 import { MobileNav } from "@/components/youku/MobileNav";
@@ -24,6 +24,7 @@ import { MembersTab } from "@/components/admin/MembersTab";
 import { ReportsTab } from "@/components/admin/ReportsTab";
 import { SystemTab } from "@/components/admin/SystemTab";
 import { ToolsTab } from "@/components/admin/ToolsTab";
+import { DevelopersTab } from "@/components/admin/DevelopersTab";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { SOFT_BG } from "@/components/admin/ui";
 
@@ -62,6 +63,7 @@ const TABS: { k: AdminTab; t: string; i: typeof Users }[] = [
   { k: "tools", t: "Special tools", i: Wand2 },
   { k: "wallet", t: "Wallet", i: Wallet },
   { k: "members", t: "Members", i: Crown },
+  { k: "developers", t: "Developers", i: Building2 },
   { k: "users", t: "Users", i: Users },
   { k: "content", t: "Content", i: Film },
   { k: "hero", t: "Hero", i: Sparkles },
@@ -178,6 +180,7 @@ function AdminPage() {
                   {current === "overview" && <Overview go={go} limited={isStaff} />}
                   {isAdmin && current === "insights" && <InsightsTab />}
                   {isAdmin && current === "members" && <MembersTab />}
+                  {isAdmin && current === "developers" && <DevelopersTab />}
                   {isAdmin && current === "reports" && <ReportsTab />}
                   {isAdmin && current === "system" && <SystemTab />}
                   {isAdmin && current === "tools" && <ToolsTab />}

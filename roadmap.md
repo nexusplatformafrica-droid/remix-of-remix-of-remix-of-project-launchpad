@@ -1,5 +1,16 @@
 # Tasks
 
+## Developer companies, trial and dashboards
+- [ ] Verify a live paid registration and signed-in admin actions (needs a real signed-in buyer and payment).
+- [x] Build a polished developer dashboard with a collapsible sidebar, usage, keys, subscription and documentation areas.
+- [x] Add a shareable signed-in company registration form with representative, country, contact and company profile.
+- [x] Charge the USD 2.34 processing fee through every supported payment method and activate exactly seven days of unlimited API use only after confirmed payment.
+- [x] Protect every developer API and media response with a valid key; expired access must return a subscribe message and developer-page link.
+- [x] Add admin company/developer management with activation, deactivation, plan changes and a shareable registration link.
+- [x] Add dashboard user/team management, roles and access controls with a polished navigation experience.
+- [x] Capture and show desktop and phone screenshots of the finished developer dashboard.
+- [x] Add focused tests and verify registration, payment gating, key creation, expiry and admin controls end to end where credentials permit.
+
 ## Card payment repair
 - [x] Move card order creation, preparation, confirmation and activation to the original database, excluding orders from membership lists.
 - [x] Make the card payment window landscape with side-by-side fields where space allows.

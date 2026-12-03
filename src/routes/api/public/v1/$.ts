@@ -80,12 +80,12 @@ function sourceLinks(origin: string, id: string, se: number, ep: number, title: 
     bytes: s.bytes,
     size: s.size,
     promo: s.promo,
-    playUrl: `${origin}/api/public/movie?${base}`,
-    downloadUrl: `${origin}/api/public/movie?${dl}`,
+    playUrl: `${origin}/api/public/v1/media/movie?${base}`,
+    downloadUrl: `${origin}/api/public/v1/media/movie?${dl}`,
     subtitles: s.captions.map((c) => ({
       label: c.label,
-      url: `${origin}/api/public/subtitle?url=${encodeURIComponent(c.url)}`,
-      downloadUrl: `${origin}/api/public/subtitle?url=${encodeURIComponent(c.url)}&dl=${encodeURIComponent(`${fileName(title)}-${fileName(c.label)}.vtt`)}`,
+      url: `${origin}/api/public/v1/media/subtitle?url=${encodeURIComponent(c.url)}`,
+      downloadUrl: `${origin}/api/public/v1/media/subtitle?url=${encodeURIComponent(c.url)}&dl=${encodeURIComponent(`${fileName(title)}-${fileName(c.label)}.vtt`)}`,
     })),
   };
 }
@@ -153,8 +153,8 @@ async function readNarabox(path: string) {
 const stream = (origin: string, url: string | null | undefined, name?: string) =>
   url
     ? {
-        playUrl: `${origin}/api/public/stream?url=${encodeURIComponent(url)}`,
-        downloadUrl: `${origin}/api/public/stream?url=${encodeURIComponent(url)}&dl=${encodeURIComponent(`${fileName(name ?? "moviemax")}.mp4`)}`,
+        playUrl: `${origin}/api/public/v1/media/stream?url=${encodeURIComponent(url)}`,
+        downloadUrl: `${origin}/api/public/v1/media/stream?url=${encodeURIComponent(url)}&dl=${encodeURIComponent(`${fileName(name ?? "moviemax")}.mp4`)}`,
       }
     : { playUrl: null, downloadUrl: null };
 
@@ -306,6 +306,26 @@ async function search(q: URLSearchParams, origin: string) {
   );
 }
 
+async function protectedMedia(request: Request, origin: string, kind: "movie" | "stream" | "subtitle") {
+  const incoming = new URL(request.url);
+  const target = new URL(`${origin}/api/public/${kind}`);
+  for (const [key, value] of incoming.searchParams) {
+    if (!["api_key", "token"].includes(key)) target.searchParams.append(key, value);
+  }
+  const upstream = await fetch(target, {
+    headers: {
+      ...(request.headers.get("range") ? { range: request.headers.get("range")! } : {}),
+      ...(request.headers.get("if-range") ? { "if-range": request.headers.get("if-range")! } : {}),
+    },
+    signal: request.signal,
+  });
+  const headers = new Headers(upstream.headers);
+  for (const [key, value] of Object.entries(cors)) headers.set(key, value);
+  headers.set("cache-control", "private, no-store");
+  headers.set("vary", "Authorization, X-API-Key");
+  return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
+}
+
 function index(origin: string) {
   const b = `${origin}/api/public/v1`;
   return json({
@@ -334,9 +354,16 @@ export const Route = createFileRoute("/api/public/v1/$")({
         const parts = z.string().max(400).parse(params._splat ?? "").split("/").filter(Boolean).map(decodeURIComponent);
         try {
           const [area, ...rest] = parts;
-          if (!area) return index(origin);
           const access = await checkApiAccess(request, cors, origin);
           if (access.denied) return access.denied;
+          if (!area) return index(origin);
+          if (area === "media") {
+            const kind = rest[0];
+            if (kind !== "movie" && kind !== "stream" && kind !== "subtitle") return fail("Unknown media endpoint", 404);
+            const res = await protectedMedia(request, origin, kind);
+            for (const [k, v] of Object.entries(access.headers)) res.headers.set(k, v);
+            return res;
+          }
           const res =
             area === "search"
               ? await search(url.searchParams, origin)

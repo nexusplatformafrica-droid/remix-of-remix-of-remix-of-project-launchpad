@@ -98,7 +98,7 @@ export async function checkApiAccess(
 ): Promise<{ denied: Response | null; headers: Record<string, string> }> {
   const fail = (error: string, status: number, extra: Record<string, string> = {}) => ({
     denied: Response.json(
-      { ok: false, error },
+      { ok: false, error, ...(status === 402 ? { code: error.startsWith("Developer trial or plan expired") ? "DEVELOPER_SUBSCRIPTION_EXPIRED" : "DEVELOPER_SUBSCRIPTION_REQUIRED", subscribe_url: `${origin}/developer` } : {}) },
       { status, headers: { ...headers, ...extra, "cache-control": "no-store" } },
     ),
     headers: {},

@@ -5,6 +5,7 @@ import { countryByCurrency, countryFromPhone, isValidFor, normalizeFor } from ".
 import { CURRENCY_CODE, readStatus, relworx } from "./relworx";
 import { mobileMoneyProvider } from "./payment-routing";
 import { saveCardOrder, readCardOrder, completeCardOrder } from './card-orders.functions';
+import { saveRegistrationOrder, readRegistrationOrder, attachRegistrationOrder, syncRegistrationOrder } from './developer-companies.functions';
 
 async function cardBuyerToken() {
   const { getFbAuth } = await import('./firebase');
@@ -87,7 +88,10 @@ export function rememberedTx() {
 export async function getTx(id: string) {
   const { getFbAuth } = await import('./firebase');
   if (getFbAuth().currentUser) {
-    const order = await readCardOrder({ data: { txId: id, idToken: await cardBuyerToken() } });
+    const idToken = await cardBuyerToken();
+    const registration = await readRegistrationOrder({ data: { txId: id, idToken } });
+    if (registration) return registration;
+    const order = await readCardOrder({ data: { txId: id, idToken } });
     if (order) return order;
   }
   const { data } = await fdb.from("luo_transactions").select("*").eq("id", id).maybeSingle();
@@ -129,6 +133,15 @@ export async function createPaymentIntent(input: {
     completed_at: null,
     created_at: nowIso(),
   };
+  if (input.plan.tier === 'api_trial') {
+    const saved = await saveRegistrationOrder({ data: { idToken: await cardBuyerToken(), order: {
+      id, user_id: input.userId, method: input.method, status: String(row.status), amount: Number(row.amount),
+      base_amount: input.plan.price, currency, plan_id: input.plan.id, plan_name: input.plan.name,
+      tier: 'api_trial', duration_days: 7, device_limit: 1, reference: String(row.reference), created_at: String(row.created_at),
+    } } });
+    rememberTx(id);
+    return saved;
+  }
   if (input.method === 'card') {
     const saved = await saveCardOrder({ data: { idToken: await cardBuyerToken(), order: {
       id, user_id: input.userId, method: 'card', status: 'pending', amount: Number(row.amount),
@@ -163,6 +176,10 @@ export async function startMobileMoney(tx: Row, phone: string, provider?: string
   });
   const internal = res?.internal_reference ?? res?.data?.internal_reference;
   if (!internal) throw new Error(res?.message ?? "The payment service did not start the request.");
+  const selectedProvider = mobileMoneyProvider(msisdn, country.currency);
+  if (tx.database_developer_order) {
+    return attachRegistrationOrder({ data: { idToken: await cardBuyerToken(), txId: String(tx.id), method: 'mobile_money', internalReference: String(internal), msisdn, provider: selectedProvider } });
+  }
   await fdb
     .from("luo_transactions")
     .update({
@@ -170,14 +187,14 @@ export async function startMobileMoney(tx: Row, phone: string, provider?: string
       phone: msisdn,
       currency: country.currency,
       country: country.code,
-      provider: mobileMoneyProvider(msisdn, country.currency),
+      provider: selectedProvider,
       internal_reference: internal,
       status: "pending",
       method: "mobile_money",
       used_at: nowIso(),
     })
     .eq("id", String(tx.id));
-  return { ...tx, msisdn, provider: mobileMoneyProvider(msisdn, country.currency), internal_reference: internal, status: "pending" };
+  return { ...tx, msisdn, provider: selectedProvider, internal_reference: internal, status: "pending" };
 }
 
 
@@ -296,6 +313,7 @@ export function syncTransaction(txId: string): Promise<SyncResult> {
 async function runSync(txId: string): Promise<SyncResult> {
   const tx = await getTx(txId);
   if (!tx) return { status: "failed", message: "Payment not found" };
+  if (tx.database_developer_order) return syncRegistrationOrder({ data: { idToken: await cardBuyerToken(), txId } });
 
   const status = String(tx.status ?? "").toLowerCase();
   if (status === "completed") return { status: "completed", message: "Payment confirmed" };
@@ -370,6 +388,7 @@ export async function findUnfinishedTx(userId: string) {
 
 export async function expireTx(txId: string) {
   const tx = await getTx(txId);
+  if (tx?.database_developer_order) { forgetTx(); return; }
   if (tx?.database_card_order) { forgetCardTx(txId); return; }
   await fdb.from("luo_transactions").update({ status: "expired" }).eq("id", txId);
 }
@@ -395,10 +414,14 @@ export async function startCardSession(tx: Row, email?: string) {
   });
   if (!res || !res.ok) throw new Error(res?.message || "Card payment could not start.");
   rememberCardTx(String(tx.id));
-  await fdb
-    .from("luo_transactions")
-    .update({ internal_reference: res.sessionId, used_at: nowIso() })
-    .eq("id", String(tx.id));
+  if (tx.database_developer_order) {
+    await attachRegistrationOrder({ data: { idToken: await cardBuyerToken(), txId: String(tx.id), method: tx.method === 'google_pay' || tx.method === 'apple_pay' ? tx.method : 'card', internalReference: res.sessionId } });
+  } else {
+    await fdb
+      .from("luo_transactions")
+      .update({ internal_reference: res.sessionId, used_at: nowIso() })
+      .eq("id", String(tx.id));
+  }
   return { sessionId: res.sessionId, url: res.purchaseUrl ?? `https://whop.com/checkout/${res.sessionId}` };
 }
 
@@ -406,6 +429,7 @@ export async function startCardSession(tx: Row, email?: string) {
 export async function syncCardPayment(txId: string): Promise<SyncResult> {
   const tx = await getTx(txId);
   if (!tx) return { status: "pending", message: "Waiting for confirmation" };
+  if (tx.database_developer_order) return syncRegistrationOrder({ data: { idToken: await cardBuyerToken(), txId } });
   const status = String(tx.status ?? "").toLowerCase();
   if (status === "completed") {
     forgetCardTx(txId);
@@ -452,10 +476,14 @@ export async function startPayPal(tx: Row) {
     },
   });
   if (!res || !res.ok) throw new Error(res?.message || "PayPal could not start.");
-  await fdb
-    .from("luo_transactions")
-    .update({ internal_reference: res.orderId, method: "paypal", used_at: nowIso() })
-    .eq("id", String(tx.id));
+  if (tx.database_developer_order) {
+    await attachRegistrationOrder({ data: { idToken: await cardBuyerToken(), txId: String(tx.id), method: 'paypal', internalReference: res.orderId } });
+  } else {
+    await fdb
+      .from("luo_transactions")
+      .update({ internal_reference: res.orderId, method: "paypal", used_at: nowIso() })
+      .eq("id", String(tx.id));
+  }
   return { url: res.url, orderId: res.orderId, currency: res.currency };
 }
 
@@ -463,6 +491,7 @@ export async function startPayPal(tx: Row) {
 export async function syncPayPalPayment(txId: string): Promise<SyncResult> {
   const tx = await getTx(txId);
   if (!tx) return { status: "pending", message: "Waiting for confirmation" };
+  if (tx.database_developer_order) return syncRegistrationOrder({ data: { idToken: await cardBuyerToken(), txId } });
   const status = String(tx.status ?? "").toLowerCase();
   if (status === "completed") return { status: "completed", message: "Payment confirmed" };
   if (status === "failed") return { status: "failed", message: String(tx.note ?? "Payment failed") };
@@ -487,6 +516,11 @@ export async function startCustomCard(tx: Row) {
   const { getFbAuth } = await import("./firebase");
   const user = getFbAuth().currentUser;
   if (!user || user.uid !== tx.user_id) throw new Error("Please sign in to the account that owns this payment.");
+  if (tx.database_developer_order) {
+    await attachRegistrationOrder({ data: { idToken: await cardBuyerToken(), txId: String(tx.id), method: 'card' } });
+    rememberCardTx(String(tx.id));
+    return String(tx.id);
+  }
   if (tx.database_card_order) { rememberCardTx(String(tx.id)); return String(tx.id); }
   const { error } = await fdb.from("luo_transactions").update({ method: "card", used_at: nowIso() }).eq("id", String(tx.id));
   if (error) throw error;

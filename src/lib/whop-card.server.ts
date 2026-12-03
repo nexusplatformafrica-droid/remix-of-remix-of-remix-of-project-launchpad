@@ -8,8 +8,10 @@ export async function loadCardOrder(idToken: string, txId: string) {
   if (!who) throw new Error('Please sign in again.');
   const { readStoredCardOrder } = await import('./card-orders.server');
   const saved = await readStoredCardOrder(who.uid, txId);
+  const { readDeveloperOrder } = await import('./developer-orders.server');
+  const registration = saved ? null : await readDeveloperOrder(idToken, txId).catch(() => null);
   const { fsGet } = await import('./developer-api');
-  const order = requireCardOrder(saved ?? await fsGet(`luo_transactions/${txId}`), who.uid);
+  const order = requireCardOrder(saved ?? registration ?? await fsGet(`luo_transactions/${txId}`), who.uid);
   const accountId = paymentKey('WHOP_COMPANY_ID');
   if (!accountId) throw new Error('Whop business account is not configured.');
   return { order, accountId };

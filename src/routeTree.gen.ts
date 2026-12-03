@@ -40,6 +40,8 @@ import { Route as ApiDocChatRouteImport } from './routes/api/doc-chat'
 import { Route as ArtistIdRouteImport } from './routes/artist.$id'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as ChannelIdRouteImport } from './routes/channel.$id'
+import { Route as DeveloperLoginRouteImport } from './routes/developer_.login'
+import { Route as DeveloperRegisterRouteImport } from './routes/developer_.register'
 import { Route as DocIndexRouteImport } from './routes/doc.index'
 import { Route as DocSlugRouteImport } from './routes/doc.$slug'
 import { Route as LugandaIndexRouteImport } from './routes/luganda.index'
@@ -221,6 +223,16 @@ const ChannelIdRoute = ChannelIdRouteImport.update({
   path: '/channel/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DeveloperLoginRoute = DeveloperLoginRouteImport.update({
+  id: '/developer_/login',
+  path: '/developer/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeveloperRegisterRoute = DeveloperRegisterRouteImport.update({
+  id: '/developer_/register',
+  path: '/developer/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DocIndexRoute = DocIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -376,6 +388,8 @@ export interface FileRoutesByFullPath {
   '/artist/$id': typeof ArtistIdRoute
   '/category/$slug': typeof CategorySlugRoute
   '/channel/$id': typeof ChannelIdRoute
+  '/developer/login': typeof DeveloperLoginRoute
+  '/developer/register': typeof DeveloperRegisterRoute
   '/doc/$slug': typeof DocSlugRoute
   '/luganda/$id': typeof LugandaIdRoute
   '/luo/$id': typeof LuoIdRoute
@@ -432,6 +446,8 @@ export interface FileRoutesByTo {
   '/artist/$id': typeof ArtistIdRoute
   '/category/$slug': typeof CategorySlugRoute
   '/channel/$id': typeof ChannelIdRoute
+  '/developer/login': typeof DeveloperLoginRoute
+  '/developer/register': typeof DeveloperRegisterRoute
   '/doc/$slug': typeof DocSlugRoute
   '/luganda/$id': typeof LugandaIdRoute
   '/luo/$id': typeof LuoIdRoute
@@ -490,6 +506,8 @@ export interface FileRoutesById {
   '/artist/$id': typeof ArtistIdRoute
   '/category/$slug': typeof CategorySlugRoute
   '/channel/$id': typeof ChannelIdRoute
+  '/developer_/login': typeof DeveloperLoginRoute
+  '/developer_/register': typeof DeveloperRegisterRoute
   '/doc/$slug': typeof DocSlugRoute
   '/luganda/$id': typeof LugandaIdRoute
   '/luo/$id': typeof LuoIdRoute
@@ -549,6 +567,8 @@ export interface FileRouteTypes {
     | '/artist/$id'
     | '/category/$slug'
     | '/channel/$id'
+    | '/developer/login'
+    | '/developer/register'
     | '/doc/$slug'
     | '/luganda/$id'
     | '/luo/$id'
@@ -605,6 +625,8 @@ export interface FileRouteTypes {
     | '/artist/$id'
     | '/category/$slug'
     | '/channel/$id'
+    | '/developer/login'
+    | '/developer/register'
     | '/doc/$slug'
     | '/luganda/$id'
     | '/luo/$id'
@@ -662,6 +684,8 @@ export interface FileRouteTypes {
     | '/artist/$id'
     | '/category/$slug'
     | '/channel/$id'
+    | '/developer_/login'
+    | '/developer_/register'
     | '/doc/$slug'
     | '/luganda/$id'
     | '/luo/$id'
@@ -720,6 +744,8 @@ export interface RootRouteChildren {
   ArtistIdRoute: typeof ArtistIdRoute
   CategorySlugRoute: typeof CategorySlugRoute
   ChannelIdRoute: typeof ChannelIdRoute
+  DeveloperLoginRoute: typeof DeveloperLoginRoute
+  DeveloperRegisterRoute: typeof DeveloperRegisterRoute
   LugandaIdRoute: typeof LugandaIdRoute
   LuoIdRoute: typeof LuoIdRoute
   MusicArtistSlugRoute: typeof MusicArtistSlugRoute
@@ -963,6 +989,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChannelIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/developer_/login': {
+      id: '/developer_/login'
+      path: '/developer/login'
+      fullPath: '/developer/login'
+      preLoaderRoute: typeof DeveloperLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/developer_/register': {
+      id: '/developer_/register'
+      path: '/developer/register'
+      fullPath: '/developer/register'
+      preLoaderRoute: typeof DeveloperRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/doc/': {
       id: '/doc/'
       path: '/'
@@ -1178,6 +1218,8 @@ const rootRouteChildren: RootRouteChildren = {
   ArtistIdRoute: ArtistIdRoute,
   CategorySlugRoute: CategorySlugRoute,
   ChannelIdRoute: ChannelIdRoute,
+  DeveloperLoginRoute: DeveloperLoginRoute,
+  DeveloperRegisterRoute: DeveloperRegisterRoute,
   LugandaIdRoute: LugandaIdRoute,
   LuoIdRoute: LuoIdRoute,
   MusicArtistSlugRoute: MusicArtistSlugRoute,

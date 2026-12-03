@@ -91,5 +91,5 @@ export async function subscriptionCaller(token: string) {
     const { data } = await databaseClient(true).from("firebase_user_roles").select("data").eq("user_id", who.uid).limit(50);
     admin = (data ?? []).some((row) => String((row.data as Record<string, unknown> | null)?.["role"] ?? "").toLowerCase() === "admin");
   }
-  return { uid: who.uid, admin };
+  return { uid: who.uid, email: who.email, admin };
 }
