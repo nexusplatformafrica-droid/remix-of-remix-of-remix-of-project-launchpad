@@ -9,6 +9,7 @@ import { CountryPhoneInput } from "@/components/auth/CountryPhoneInput";
 import { useAuth } from "@/hooks/useAuth";
 import { authMessage, signInWithGoogle, signInWithIdentifier, signUpWithIdentifier } from "@/lib/db";
 import { accountPhone } from "@/lib/phone-country";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/developer_/login")({
   ssr: false,
@@ -74,12 +75,12 @@ function DeveloperLogin() {
     catch (error) { toast.error(authMessage(error)); }
     finally { setBusy(false); }
   };
-  const field = "h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-brand focus:ring-4 focus:ring-brand/10";
+  const field = "h-12 w-full rounded-lg border border-border bg-card px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-brand focus:ring-4 focus:ring-brand/10";
 
   return (
-    <main className="grid min-h-screen relative isolate lg:grid-cols-[1.05fr_0.95fr]">
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10"><img src={posterWall.url} alt="" className="size-full object-cover" /><div className="absolute inset-0 bg-background/60" /></div>
-      <section className="relative hidden overflow-hidden border-r border-border bg-card/20 p-12 lg:flex lg:flex-col lg:justify-between">
+    <main className="relative grid min-h-screen bg-background lg:grid-cols-2">
+      <section className="relative hidden overflow-hidden border-r border-border p-12 lg:flex lg:flex-col lg:justify-between">
+        <div aria-hidden className="pointer-events-none absolute inset-0"><img src={posterWall.url} alt="" className="size-full object-cover" /><div className="absolute inset-0 bg-background/65" /></div>
         <Link to="/" className="relative w-fit"><img src={logoSrc} alt="MOVIE MAX" className="h-9 w-auto" /></Link>
         <div className="relative max-w-xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs font-bold text-brand"><Code2 className="size-3.5" /> MOVIE MAX FOR DEVELOPERS</span>
@@ -92,30 +93,31 @@ function DeveloperLogin() {
         <p className="relative flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4 text-brand" /> Your password stays with the secure sign-in provider.</p>
       </section>
 
-      <section className="flex items-center justify-center px-5 py-10 sm:px-10">
-        <div className="w-full max-w-md rounded-lg border border-border bg-card/95 p-6 sm:p-8">
-          <Link to="/" className="mb-10 inline-block lg:hidden"><img src={logoSrc} alt="MOVIE MAX" className="h-8 w-auto" /></Link>
-          <div className="mb-7 flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-2xl bg-brand/10 text-brand"><Building2 className="size-5" /></span>
-            <div><p className="text-xs font-bold uppercase tracking-widest text-brand">Developer portal</p><h2 className="text-2xl font-black tracking-tight">{mode === "signin" ? "Welcome back" : "Create your account"}</h2></div>
+      <section className="flex min-h-screen flex-col bg-background px-6 py-8 sm:px-12 lg:px-16">
+        <div className="flex items-center justify-between gap-4"><Link to="/" className="inline-block"><img src={logoSrc} alt="MOVIE MAX" className="h-8 w-auto" /></Link><span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><ShieldCheck className="size-4 text-brand" />Secure sign-in</span></div>
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12">
+          <div className="mb-5">
+            <span className="mb-5 grid size-12 place-items-center rounded-lg border border-brand/20 bg-brand/10 text-brand"><Building2 className="size-6" /></span>
+            <p className="text-xs font-bold uppercase tracking-widest text-brand">Developer portal</p><h2 className="mt-3 text-3xl font-black">{mode === "signin" ? "Welcome back" : "Create your account"}</h2>
           </div>
           <p className="mb-6 text-sm leading-6 text-muted-foreground">{mode === "signin" ? "Sign in to continue to your company registration or dashboard." : "Start here, then register your company and pay the processing fee."}</p>
-          <button type="button" onClick={() => void google()} disabled={busy} className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-border bg-card text-sm font-bold transition hover:bg-accent disabled:opacity-50">
+          <Button variant="outline" type="button" onClick={() => void google()} disabled={busy} className="h-12 w-full gap-3 rounded-lg bg-card font-bold">
             <svg viewBox="0 0 24 24" className="size-4" aria-hidden><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.4-1.7 4.1-5.5 4.1A6.2 6.2 0 1 1 12 5.8c1.8 0 3 .8 3.7 1.4l2.5-2.4A9.8 9.8 0 1 0 12 21.8c5.6 0 9.4-3.9 9.4-9.5 0-.6-.06-1.1-.16-1.6H12Z" /></svg>
             Continue with Google
-          </button>
+          </Button>
           <div className="my-5 flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"><span className="h-px flex-1 bg-border" />or use your account<span className="h-px flex-1 bg-border" /></div>
-          <form onSubmit={submit} className="space-y-3">
-            {mode === "signup" && <input required minLength={2} maxLength={100} placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} className={field} autoComplete="name" />}
-            <input required maxLength={254} placeholder={mode === "signup" ? "Work email" : "Email or phone number"} value={identifier} onChange={(e) => setIdentifier(e.target.value)} className={field} autoComplete="username" />
+          <form onSubmit={submit} className="space-y-5">
+            {mode === "signup" && <label className="block"><span className="mb-2 block text-xs font-semibold">Full name</span><input required minLength={2} maxLength={100} placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} className={field} autoComplete="name" /></label>}
+            <label className="block"><span className="mb-2 block text-xs font-semibold">{mode === "signup" ? "Work email" : "Email or phone number"}</span><input required maxLength={254} placeholder={mode === "signup" ? "you@company.com" : "Enter your email or phone number"} value={identifier} onChange={(e) => setIdentifier(e.target.value)} className={field} autoComplete="username" /></label>
             {mode === "signup" && <CountryPhoneInput country={country} onCountryChange={setCountry} phone={phone} onPhoneChange={setPhone} disabled={busy} />}
-            <input required type="password" minLength={6} maxLength={200} placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} autoComplete={mode === "signin" ? "current-password" : "new-password"} />
-            <button type="submit" disabled={busy || loading} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-black text-brand-foreground transition hover:opacity-90 disabled:opacity-50">
+            <label className="block"><span className="mb-2 block text-xs font-semibold">Password</span><input required type="password" minLength={6} maxLength={200} placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} autoComplete={mode === "signin" ? "current-password" : "new-password"} /></label>
+            <Button type="submit" disabled={busy || loading} className="h-12 w-full rounded-lg bg-brand font-bold text-brand-foreground hover:bg-brand/90">
               {busy ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />}{mode === "signin" ? "Sign in to developer portal" : "Create account"}<ArrowRight className="size-4" />
-            </button>
+            </Button>
           </form>
-          <button type="button" onClick={() => setMode(mode === "signin" ? "signup" : "signin")} className="mt-5 w-full text-center text-sm font-semibold text-muted-foreground hover:text-foreground">{mode === "signin" ? "New to MOVIE MAX? Create an account" : "Already registered? Sign in"}</button>
+          <Button variant="link" type="button" onClick={() => setMode(mode === "signin" ? "signup" : "signin")} className="mt-5 h-auto w-full whitespace-normal text-center text-sm font-semibold text-muted-foreground hover:text-foreground">{mode === "signin" ? "New to MOVIE MAX? Create an account" : "Already registered? Sign in"}</Button>
         </div>
+        <p className="text-center text-xs text-muted-foreground">MOVIE MAX · Developer access</p>
       </section>
     </main>
   );

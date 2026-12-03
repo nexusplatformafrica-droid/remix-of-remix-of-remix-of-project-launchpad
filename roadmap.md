@@ -1,5 +1,7 @@
 # Tasks
 
+- [x] Keep login posters on one side and polish the separate sign-in side; verify desktop and phone.
+
 - [x] Replace invented developer background artwork with authentic released-movie posters and verify desktop/phone rendering.
 
 ## Developer companies, trial and dashboards
