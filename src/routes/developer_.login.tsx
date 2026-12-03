@@ -4,6 +4,7 @@ import { ArrowRight, Building2, Check, Code2, KeyRound, Loader2, ShieldCheck } f
 import type { CountryCode } from "libphonenumber-js";
 import { toast } from "sonner";
 import logoSrc from "@/assets/moviemax-logo.png";
+import bgSrc from "@/assets/whatsapp-movie-wall-clean.jpg";
 import { CountryPhoneInput } from "@/components/auth/CountryPhoneInput";
 import { useAuth } from "@/hooks/useAuth";
 import { authMessage, signInWithGoogle, signInWithIdentifier, signUpWithIdentifier } from "@/lib/db";
@@ -76,8 +77,9 @@ function DeveloperLogin() {
   const field = "h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-brand focus:ring-4 focus:ring-brand/10";
 
   return (
-    <main className="grid min-h-screen bg-background lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative hidden overflow-hidden border-r border-border bg-card p-12 lg:flex lg:flex-col lg:justify-between">
+    <main className="grid min-h-screen relative isolate lg:grid-cols-[1.05fr_0.95fr]">
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10"><img src={bgSrc} alt="" className="size-full object-cover" /><div className="absolute inset-0 bg-background/80 backdrop-blur-[2px]" /></div>
+      <section className="relative hidden overflow-hidden border-r border-border bg-card/60 p-12 backdrop-blur-md lg:flex lg:flex-col lg:justify-between">
         <div className="absolute -left-32 top-1/3 size-96 rounded-full bg-brand/10 blur-3xl" />
         <Link to="/" className="relative w-fit"><img src={logoSrc} alt="MOVIE MAX" className="h-9 w-auto" /></Link>
         <div className="relative max-w-xl">

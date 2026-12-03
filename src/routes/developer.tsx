@@ -103,6 +103,7 @@ function DeveloperPage() {
   const daysLeft = data?.plan?.expiresAt ? Math.max(0, Math.ceil((Date.parse(data.plan.expiresAt) - Date.now()) / 86_400_000)) : null;
 
   const signIn = () => navigate({ to: "/developer/login", search: { redirect: "/developer" } });
+  useEffect(() => { if (!loading && !user) void navigate({ to: "/developer/login", search: { redirect: "/developer" }, replace: true }); }, [loading, user, navigate]);
   const buy = (plan: DevPlan) => {
     if (!user) return void signIn();
     setBuying({ id: `${plan.id}_${billing}`, tier: plan.id, name: `${plan.name} API plan (${billing === "yearly" ? "yearly" : "monthly"})`, usd: planPriceUsd(plan, billing), days: billingDays(billing), blurb: `${plan.monthlyRequests == null ? "Unlimited" : num(plan.monthlyRequests)} requests/month · ${plan.perSecond} requests/second` });
@@ -161,6 +162,8 @@ function DeveloperPage() {
       <button type="button" onClick={() => setCollapsed((v) => !v)} className={`hidden h-10 w-full items-center rounded-xl text-xs font-bold text-muted-foreground hover:bg-sidebar-accent lg:flex ${collapsed ? "justify-center" : "gap-2 px-3"}`} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>{collapsed ? <ChevronRight className="size-4" /> : <><ChevronLeft className="size-4" />Collapse</>}</button>
     </div>
   </>;
+
+  if (loading || !user) return <div className="grid min-h-screen place-items-center bg-background"><Loader2 className="size-6 animate-spin text-brand" /></div>;
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
