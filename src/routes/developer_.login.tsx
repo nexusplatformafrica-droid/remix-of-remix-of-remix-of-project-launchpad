@@ -4,7 +4,7 @@ import { ArrowRight, Building2, Check, Code2, KeyRound, Loader2, ShieldCheck } f
 import type { CountryCode } from "libphonenumber-js";
 import { toast } from "sonner";
 import logoSrc from "@/assets/moviemax-logo.png";
-import bgSrc from "@/assets/whatsapp-movie-wall-clean.jpg";
+import posterWall from "@/assets/developer-real-movie-posters.jpg.asset.json";
 import { CountryPhoneInput } from "@/components/auth/CountryPhoneInput";
 import { useAuth } from "@/hooks/useAuth";
 import { authMessage, signInWithGoogle, signInWithIdentifier, signUpWithIdentifier } from "@/lib/db";
@@ -78,9 +78,8 @@ function DeveloperLogin() {
 
   return (
     <main className="grid min-h-screen relative isolate lg:grid-cols-[1.05fr_0.95fr]">
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10"><img src={bgSrc} alt="" className="size-full object-cover" /><div className="absolute inset-0 bg-background/80 backdrop-blur-[2px]" /></div>
-      <section className="relative hidden overflow-hidden border-r border-border bg-card/60 p-12 backdrop-blur-md lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute -left-32 top-1/3 size-96 rounded-full bg-brand/10 blur-3xl" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10"><img src={posterWall.url} alt="" className="size-full object-cover" /><div className="absolute inset-0 bg-background/60" /></div>
+      <section className="relative hidden overflow-hidden border-r border-border bg-card/20 p-12 lg:flex lg:flex-col lg:justify-between">
         <Link to="/" className="relative w-fit"><img src={logoSrc} alt="MOVIE MAX" className="h-9 w-auto" /></Link>
         <div className="relative max-w-xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs font-bold text-brand"><Code2 className="size-3.5" /> MOVIE MAX FOR DEVELOPERS</span>
@@ -94,7 +93,7 @@ function DeveloperLogin() {
       </section>
 
       <section className="flex items-center justify-center px-5 py-10 sm:px-10">
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md rounded-lg border border-border bg-card/95 p-6 sm:p-8">
           <Link to="/" className="mb-10 inline-block lg:hidden"><img src={logoSrc} alt="MOVIE MAX" className="h-8 w-auto" /></Link>
           <div className="mb-7 flex items-center gap-3">
             <span className="grid size-11 place-items-center rounded-2xl bg-brand/10 text-brand"><Building2 className="size-5" /></span>

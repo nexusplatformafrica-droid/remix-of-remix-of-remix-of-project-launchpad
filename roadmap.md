@@ -1,5 +1,7 @@
 # Tasks
 
+- [x] Replace invented developer background artwork with authentic released-movie posters and verify desktop/phone rendering.
+
 ## Developer companies, trial and dashboards
 - [ ] Verify a live paid registration and signed-in admin actions (needs a real signed-in buyer and payment).
 - [x] Build a polished developer dashboard with a collapsible sidebar, usage, keys, subscription and documentation areas.
