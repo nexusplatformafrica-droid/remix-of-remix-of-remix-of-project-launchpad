@@ -102,7 +102,9 @@ export async function signInWithGoogle() {
   // Only if Google's script cannot load at all.
   const auth = getFbAuth();
   await setPersistence(auth, browserLocalPersistence).catch(() => {});
-  const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  const cred = await signInWithPopup(auth, provider);
   await ensureProfile(cred.user);
   return cred;
 }

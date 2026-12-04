@@ -4,7 +4,8 @@ import { ArrowRight, Building2, Check, Code2, KeyRound, Loader2, ShieldCheck } f
 import type { CountryCode } from "libphonenumber-js";
 import { toast } from "sonner";
 import logoSrc from "@/assets/moviemax-logo.png";
-import posterWall from "@/assets/developer-real-movie-posters.jpg.asset.json";
+import { DeveloperPosterWall } from "@/components/auth/DeveloperPosterWall";
+import { GoogleAccountButton } from "@/components/auth/GoogleAccountButton";
 import { CountryPhoneInput } from "@/components/auth/CountryPhoneInput";
 import { useAuth } from "@/hooks/useAuth";
 import { authMessage, signInWithGoogle, signInWithIdentifier, signUpWithIdentifier } from "@/lib/db";
@@ -80,7 +81,7 @@ function DeveloperLogin() {
   return (
     <main className="relative grid min-h-screen bg-background lg:grid-cols-2">
       <section className="relative hidden overflow-hidden border-r border-border p-12 lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden className="pointer-events-none absolute inset-0"><img src={posterWall.url} alt="" className="size-full object-cover" /><div className="absolute inset-0 bg-background/65" /></div>
+        <div aria-hidden className="pointer-events-none absolute inset-0"><DeveloperPosterWall /><div className="absolute inset-0 bg-background/65" /></div>
         <Link to="/" className="relative w-fit"><img src={logoSrc} alt="MOVIE MAX" className="h-9 w-auto" /></Link>
         <div className="relative max-w-xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs font-bold text-brand"><Code2 className="size-3.5" /> MOVIE MAX FOR DEVELOPERS</span>
@@ -101,10 +102,7 @@ function DeveloperLogin() {
             <p className="text-xs font-bold uppercase tracking-widest text-brand">Developer portal</p><h2 className="mt-3 text-3xl font-black">{mode === "signin" ? "Welcome back" : "Create your account"}</h2>
           </div>
           <p className="mb-6 text-sm leading-6 text-muted-foreground">{mode === "signin" ? "Sign in to continue to your company registration or dashboard." : "Start here, then register your company and pay the processing fee."}</p>
-          <Button variant="outline" type="button" onClick={() => void google()} disabled={busy} className="h-12 w-full gap-3 rounded-lg bg-card font-bold">
-            <svg viewBox="0 0 24 24" className="size-4" aria-hidden><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.4-1.7 4.1-5.5 4.1A6.2 6.2 0 1 1 12 5.8c1.8 0 3 .8 3.7 1.4l2.5-2.4A9.8 9.8 0 1 0 12 21.8c5.6 0 9.4-3.9 9.4-9.5 0-.6-.06-1.1-.16-1.6H12Z" /></svg>
-            Continue with Google
-          </Button>
+          <GoogleAccountButton busy={busy} onClick={() => void google()} onSuccess={() => void finish()} onError={(error) => toast.error(authMessage(error))} />
           <div className="my-5 flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"><span className="h-px flex-1 bg-border" />or use your account<span className="h-px flex-1 bg-border" /></div>
           <form onSubmit={submit} className="space-y-5">
             {mode === "signup" && <label className="block"><span className="mb-2 block text-xs font-semibold">Full name</span><input required minLength={2} maxLength={100} placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} className={field} autoComplete="name" /></label>}

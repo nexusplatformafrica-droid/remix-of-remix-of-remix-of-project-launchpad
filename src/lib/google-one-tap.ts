@@ -101,6 +101,33 @@ export function oneTapAvailable() {
   return typeof window !== "undefined" && !!GOOGLE_CLIENT_ID;
 }
 
+/** Google's own button can show a returning account's name/avatar with consent. */
+export async function renderGoogleAccountButton(element: HTMLElement, opts: {
+  onSuccess: () => void;
+  onError: (error: unknown) => void;
+  isCancelled: () => boolean;
+}): Promise<(() => void) | undefined> {
+  if (!oneTapAvailable()) return;
+  const gsi = await loadGsi();
+  if (opts.isCancelled() || !gsi?.accounts.id.renderButton) return;
+  gsi.accounts.id.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    auto_select: false,
+    use_fedcm_for_prompt: true,
+    use_fedcm_for_button: true,
+    callback: (response: GsiCredentialResponse) => {
+      if (!response.credential || opts.isCancelled()) return;
+      void signInWithGoogleIdToken(response.credential).then(opts.onSuccess).catch(opts.onError);
+    },
+  });
+  const width = Math.min(400, Math.max(200, element.parentElement?.clientWidth ?? 400));
+  gsi.accounts.id.renderButton(element, {
+    type: "standard", theme: "filled_black", size: "large", text: "continue_with",
+    shape: "rectangular", logo_alignment: "left", width,
+  });
+  return () => element.replaceChildren();
+}
+
 /**
  * Shows the One Tap prompt. Returns a cleanup function.
  * Safe to call repeatedly — Google dedupes and we cancel on unmount.
@@ -118,9 +145,8 @@ export async function startGoogleOneTap(opts: {
   try {
     gsi.accounts.id.initialize({
       client_id: GOOGLE_CLIENT_ID,
-      // Returning visitors are signed straight back in without a click; new
-      // visitors get the native "Continue as <name>" One Tap card.
-      auto_select: true,
+      // Show the detected account and let the visitor choose to continue.
+      auto_select: false,
       cancel_on_tap_outside: false,
       context: opts.context ?? "signin",
       itp_support: true,

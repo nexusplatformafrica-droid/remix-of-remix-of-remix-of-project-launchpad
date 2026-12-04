@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ArrowRight, Building2, Check, Globe2, Loader2, ShieldCheck, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import logoSrc from "@/assets/moviemax-logo.png";
-import posterWall from "@/assets/developer-real-movie-posters.jpg.asset.json";
+import { DeveloperPosterWall } from "@/components/auth/DeveloperPosterWall";
 import { SubscribeModal, type CustomPayPlan } from "@/components/auth/SubscribeModal";
 import { useAuth } from "@/hooks/useAuth";
 import { getFbAuth } from "@/lib/firebase";
@@ -85,7 +85,7 @@ function RegisterDeveloperCompany() {
 
   return (
     <main className="min-h-screen relative isolate">
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10"><img src={posterWall.url} alt="" className="size-full object-cover" /><div className="absolute inset-0 bg-background/60" /></div>
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10"><DeveloperPosterWall /><div className="absolute inset-0 bg-background/60" /></div>
       <header className="border-b border-border bg-card/70"><div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6"><Link to="/developer" className="flex items-center gap-3"><img src={logoSrc} alt="MOVIE MAX" className="h-7 w-auto" /><span className="hidden rounded-md bg-brand/10 px-2 py-1 text-[10px] font-black uppercase tracking-widest text-brand sm:inline">Developer onboarding</span></Link><span className="text-xs text-muted-foreground">{user?.email}</span></div></header>
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[0.72fr_1.28fr] lg:py-14">
         <aside>
