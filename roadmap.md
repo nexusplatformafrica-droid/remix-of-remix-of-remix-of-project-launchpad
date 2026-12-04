@@ -1,5 +1,8 @@
 # Tasks
 
+- [x] Switch Uganda customer mobile money to pawaPay, preserving existing Relworx payment status and admin services; verify routing and provider requests. Live pawaPay lists Uganda Airtel and MTN; a real charge needs a signed-in buyer and phone approval.
+- [x] Find a free non-Railway host with a static outgoing IP for the Relworx service: Oracle Always Free compute with a reserved IP; capacity, idle reclamation and Relworx allowlisting still apply.
+
 - [x] Keep login posters on one side and polish the separate sign-in side; verify desktop and phone.
 
 - [x] Replace invented developer background artwork with authentic released-movie posters and verify desktop/phone rendering.

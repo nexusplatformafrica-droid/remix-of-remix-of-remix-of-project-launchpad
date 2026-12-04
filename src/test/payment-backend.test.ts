@@ -1,10 +1,32 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/fdb", () => ({ fdb: {} }));
 vi.mock("../lib/fdb", () => ({ fdb: {} }));
+vi.mock("@/lib/pawapay.functions", () => ({
+  pawaPayDeposit: vi.fn(async () => ({ internal_reference: '11111111-1111-4111-8111-111111111111', status: 'pending' })),
+  pawaPayDepositStatus: vi.fn(async () => ({ status: 'success', message: 'Payment received' })),
+  pawaPayPayoutStatus: vi.fn(),
+}));
 
 import { primeSetting } from "@/lib/app-settings";
-import { PAYMENT_KEEPALIVE_MS, paymentBackend } from "@/lib/relworx";
+import { PAYMENT_KEEPALIVE_MS, paymentBackend, relworx } from "@/lib/relworx";
+import { pawaPayDeposit, pawaPayDepositStatus } from "@/lib/pawapay.functions";
+
+afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
+
+describe('Uganda customer checkout', () => {
+  it('uses pawaPay initiation and confirmation without calling Railway', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await relworx.deposit({ msisdn: '0701345672', amount: 500, currency: 'UGX', reference: 'checkout-test' });
+    expect(pawaPayDeposit).toHaveBeenCalledWith({ data: {
+      phone: '+256701345672', amount: 500, currency: 'UGX', reference: 'checkout-test', description: 'MOVIEMAX subscription',
+    } });
+    expect(await relworx.requestStatus(result.internal_reference)).toMatchObject({ status: 'success' });
+    expect(pawaPayDepositStatus).toHaveBeenCalledWith({ data: { id: result.internal_reference } });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
 
 describe("payment backend", () => {
   it("accepts a newly deployed Railway backend", () => {

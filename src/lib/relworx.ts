@@ -87,23 +87,21 @@ async function railway(method: "GET" | "POST", path: string, body?: unknown): Pr
   return json;
 }
 
-/** Mobile money through Relworx via the Railway payments backend. */
+/** Customer deposits use pawaPay; legacy payments and admin Relworx services remain supported. */
 export const relworx = {
   api: railway,
   validate: (msisdn: string) => railway("POST", "/api/validate", { msisdn: normalizeMsisdn(msisdn) }),
-  /** Uganda uses Relworx exclusively; other countries stay on pawaPay. */
+  /** All customer mobile money, including Uganda, uses pawaPay. */
   deposit: async (input: DepositInput): Promise<any> => {
     const phone = normalizeMsisdn(input.msisdn);
     const currency = input.currency ?? CURRENCY_CODE;
-    if (mobileMoneyProvider(phone, currency) === "relworx") {
-      validateUgandaAmount(input.amount);
-      return railway("POST", "/api/deposit", { ...input, msisdn: phone, currency });
-    }
+    mobileMoneyProvider(phone, currency);
+    if (currency.toUpperCase() === "UGX") validateUgandaAmount(input.amount);
     return pawaPayDeposit({
       data: {
-        phone: normalizeMsisdn(input.msisdn),
+        phone,
         amount: input.amount,
-        currency: input.currency ?? CURRENCY_CODE,
+        currency,
         reference: input.reference,
         description: input.description ?? "MOVIEMAX subscription",
         ...(input.provider ? { provider: input.provider } : {}),
@@ -113,7 +111,8 @@ export const relworx = {
   withdraw: async (input: DepositInput): Promise<any> => {
     const msisdn = normalizeMsisdn(input.msisdn);
     const currency = input.currency ?? CURRENCY_CODE;
-    if (mobileMoneyProvider(msisdn, currency) === "relworx") {
+    mobileMoneyProvider(msisdn, currency);
+    if (countryFromPhone(msisdn)?.code === "UG") {
       validateUgandaAmount(input.amount);
       return railway("POST", "/api/withdraw", { ...input, msisdn, currency });
     }

@@ -241,7 +241,7 @@ async function activateDeveloperPlan(tx: Row, source: string) {
   });
 }
 
-async function activateSubscription(tx: Row, source = "relworx") {
+async function activateSubscription(tx: Row, source = "pawapay") {
   if (String(tx.tier ?? "").startsWith("api_")) return activateDeveloperPlan(tx, source);
   // One transaction may only ever grant one subscription, no matter how many
   // pollers (this tab, the provider hook, the /pay page) confirm it at once.

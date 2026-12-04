@@ -111,10 +111,10 @@ export function SubscribeModal({
   const netsQ = useQuery({
     queryKey: ["pawapay-networks", country.iso3 ?? ""],
     queryFn: () => pawaPayNetworks({ data: { iso3: country.iso3 ?? "" } }),
-    enabled: !!country.iso3 && country.code !== "UG",
+    enabled: !!country.iso3,
     staleTime: 600_000,
   });
-  const liveNets: { logo: string; provider: string; displayName: string }[] | null = country.code === "UG" ? null : country.iso3 ? (netsQ.data ?? null) : [];
+  const liveNets: { logo: string; provider: string; displayName: string }[] | null = country.iso3 ? (netsQ.data ?? null) : [];
   // Mobile money only where this PawaPay account has live networks (falls back to the local list if PawaPay is unreachable).
   const momo = hasMobileMoney(country.code) && (liveNets === null || liveNets.length > 0);
   const methods = METHODS.filter((m) => momo || m.id !== "mobile_money");

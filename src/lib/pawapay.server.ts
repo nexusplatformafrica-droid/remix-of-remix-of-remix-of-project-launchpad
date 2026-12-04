@@ -1,5 +1,6 @@
 import { paymentKey } from "./payment-keys.server";
 import { countryFromPhone, providerFromPhone } from "./countries";
+import { mobileMoneyProvider, validateUgandaAmount } from "./payment-routing";
 
 /** Server-only pawaPay (live, API v2) helper. The token never reaches the browser. */
 const PAWAPAY_API = "https://api.pawapay.io";
@@ -65,8 +66,8 @@ export async function resolveProvider(phone: string, chosen?: string): Promise<{
 }
 
 export async function startDeposit(input: { phone: string; amount: number; currency: string; reference: string; description?: string | undefined; provider?: string | undefined }) {
-  if (countryFromPhone(input.phone)?.code === "UG" || input.currency.toUpperCase() === "UGX")
-    throw new Error("Uganda mobile money must use Relworx.");
+  mobileMoneyProvider(input.phone, input.currency);
+  if (input.currency.toUpperCase() === "UGX") validateUgandaAmount(input.amount);
   const { provider, phoneNumber } = await resolveProvider(input.phone, input.provider);
   const depositId = crypto.randomUUID();
   const r = await call("POST", "/v2/deposits", {
