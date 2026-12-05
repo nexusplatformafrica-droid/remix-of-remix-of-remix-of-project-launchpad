@@ -2,6 +2,8 @@
 
 - [ ] Repair developer poster delivery on independent deployments and show Google's detected-account sign-in button; verify image and chooser.
 
+- [ ] Deploy `netlify-relay/` to Netlify and point the site at the new address (old relay site is paused: Netlify "Usage exceeded"); package verified by streaming a real movie file through it.
+
 - [x] Switch Uganda customer mobile money to pawaPay, preserving existing Relworx payment status and admin services; verify routing and provider requests. Live pawaPay lists Uganda Airtel and MTN; a real charge needs a signed-in buyer and phone approval.
 - [x] Find a free non-Railway host with a static outgoing IP for the Relworx service: Oracle Always Free compute with a reserved IP; capacity, idle reclamation and Relworx allowlisting still apply.
 

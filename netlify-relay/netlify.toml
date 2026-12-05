@@ -1,0 +1,3 @@
+# Movie relay site: no build step, nothing to publish except the edge function.
+[build]
+  publish = "public"
