@@ -261,6 +261,7 @@ async function webRaw(
   payload?: unknown,
   host: string = WEB_HOST,
   referer = WEB_REFERER,
+  relayOverride?: string,
 ): Promise<any> {
   const target = `${host}${WEB_PREFIX}${path}`;
   const init = {
@@ -268,7 +269,7 @@ async function webRaw(
     headers: webHeaders(referer),
     body: payload === undefined ? null : JSON.stringify(payload),
   };
-  const relay = isBrowser ? "" : await getMovieRelay();
+  const relay = isBrowser ? "" : relayOverride ?? await getMovieRelay();
   const res =
     relay
       ? await fetch(relayRequestUrl(relay, target), init)
@@ -291,8 +292,17 @@ async function webRaw(
   return json?.data ?? json;
 }
 
-async function ensureWebToken() {
+async function ensureWebToken(relayOverride?: string) {
   if (webToken) return;
+  // A relay candidate must never borrow the saved relay's handshake. This path
+  // is used by the admin's pre-save test, while normal catalog requests retain
+  // the shared token initialization below.
+  if (relayOverride) {
+    await webRaw("GET", "/country-code", undefined, undefined, undefined, relayOverride)
+      .then(() => undefined)
+      .catch(() => undefined);
+    return;
+  }
   if (!webInitPromise) {
     webInitPromise = webRaw("GET", "/country-code")
       .then(() => undefined)
@@ -310,14 +320,15 @@ export async function webRequest(
   payload?: unknown,
   host?: string,
   referer?: string,
+  relayOverride?: string,
 ): Promise<any> {
-  await ensureWebToken();
+  await ensureWebToken(relayOverride);
   try {
-    return await webRaw(method, path, payload, host, referer);
+    return await webRaw(method, path, payload, host, referer, relayOverride);
   } catch {
     webToken = null;
-    await ensureWebToken();
-    return webRaw(method, path, payload, host, referer);
+    await ensureWebToken(relayOverride);
+    return webRaw(method, path, payload, host, referer, relayOverride);
   }
 }
 
